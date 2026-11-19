@@ -123,7 +123,7 @@ jobs:
     name: run ${{ inputs.package }} ${{ inputs.version }} without Homebrew
     needs: build
     if: needs.build.outputs.ok == 'true'
-    runs-on: macos-14
+    runs-on: macos-15
     continue-on-error: ${{ inputs.optional == true }}
     outputs:
       ok: ${{ steps.done.outputs.ok }}
