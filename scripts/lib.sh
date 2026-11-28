@@ -56,7 +56,8 @@ mariadb_sha256() {
 # releases, with an MD5 we check) or the archives (older ones, no checksum: the binaries' Oracle
 # code signatures are checked by the smoke test instead).
 mysql_fetch() {
-  local line="${1%.*}" url
+  local line url
+  line="$(cut -d. -f1,2 <<<"$1")"   # 8.4.13.1 → 8.4
   for url in "https://cdn.mysql.com/Downloads/MySQL-$line/$2" \
              "https://cdn.mysql.com/archives/mysql-$line/$2" \
              "https://downloads.mysql.com/archives/get/p/23/file/$2"; do
