@@ -114,7 +114,7 @@
       "publish_source": true
     },
     "valkey": {
-      "lines": ["9.1"],
+      "lines": ["9.1", "9.2"],
       "platforms": {
         "macos-arm64": { "how": "build", "build": 1 },
         "windows-x64": { "how": "build", "build": 1 },
