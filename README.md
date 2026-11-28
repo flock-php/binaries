@@ -169,7 +169,7 @@ mirrors and tests each one, and uploads it to a release tagged `<package>-<versi
 passed (a smoke test on a fresh runner: on macOS without Homebrew), and an uploaded asset is never
 replaced. Run `Release` by hand with `packages` (e.g. `postgres,node`, or `php`, `php-exts`,
 `frankenphp`) to publish only some packages, or a build workflow by hand to test a version without
-publishing it.
+publishing it. Only admins can run these by hand.
 
 To rebuild versions that are already published (a security fix in a bundled library, an added
 extension, a bug the tests missed), raise the platform's `build` in `versions.json`. The next run
@@ -252,7 +252,8 @@ its way to stable and when, and what is held, yanked or a pre-release. The Manif
 it up to date, comments when a build newly waits for a decision, and closes it when nothing is
 pending.
 
-Decisions are made with the **Promote** workflow (Actions → Promote → Run workflow):
+Decisions are made with the **Promote** workflow (Actions → Promote → Run workflow), by admins and
+maintainers:
 
 | Action | Does |
 |---|---|

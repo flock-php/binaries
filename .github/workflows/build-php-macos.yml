@@ -59,6 +59,7 @@ jobs:
       GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
+      - uses: ./.github/actions/require-role
 
       - name: Read versions.json
         id: config

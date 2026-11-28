@@ -1,0 +1,20 @@
+# A run started by hand goes on only when whoever started (or re-ran) it has one of the given
+# repository roles. Scheduled runs pass: nobody started them.
+name: Require role
+description: Fails a run started by hand unless whoever started it has one of the given roles
+inputs:
+  roles:
+    description: Repository roles that may start the run, space-separated
+    default: admin
+runs:
+  using: composite
+  steps:
+    - if: github.event_name == 'workflow_dispatch'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        ACTOR: ${{ github.triggering_actor }}
+        ROLES: ${{ inputs.roles }}
+      run: |
+        role="$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$ACTOR/permission" --jq .role_name)"
+        [[ " $ROLES " == *" $role "* ]] || { echo "::error::only $ROLES can run this, not $ACTOR ($role)"; exit 1; }

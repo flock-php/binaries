@@ -44,6 +44,7 @@ jobs:
       mirrors: ${{ steps.plan.outputs.mirrors }}
     steps:
       - uses: actions/checkout@v7
+      - uses: ./.github/actions/require-role
       - uses: actions/setup-go@v7
         with:
           go-version-file: tools/flockrel/go.mod
