@@ -1,6 +1,7 @@
 # Records a channel decision in channels.json, commits it to main as whoever ran the workflow, and
 # rebuilds the manifests from that commit right away (manifest.yml), so it takes effect within
 # minutes. Run it from the Actions tab; the "Ready for testing" issue lists what is waiting.
+# Only admins and maintainers can run it.
 #   promote-beta    approve for beta (then stable after the patch waiting time)
 #   promote-stable  approve for stable (never for pre-releases)
 #   hold / unhold   stop or restart every timer of a build (hold needs a reason)
@@ -47,6 +48,9 @@ jobs:
       REASON: ${{ inputs.reason }}
     steps:
       - uses: actions/checkout@v7
+      - uses: ./.github/actions/require-role
+        with:
+          roles: admin maintain
       - uses: actions/setup-go@v7
         with:
           go-version-file: tools/flockrel/go.mod
