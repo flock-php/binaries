@@ -174,13 +174,13 @@ jobs:
           path: sources/*
           retention-days: 7
 
-  # A clean runner: on macOS the oldest Apple Silicon image with Homebrew moved away (closest to
+  # A clean runner: on macOS a fresh image with Homebrew moved away (closest to
   # a user's Mac); on Windows without MSYS2 runtimes on PATH, so only the bundled DLLs are used;
   # on Linux a fresh one of the architecture, without the build's -dev packages.
   test:
     name: run ${{ inputs.package }} ${{ inputs.version }} ${{ inputs.platform }}
     needs: build
-    runs-on: ${{ fromJSON('{"windows-x64":"windows-2022","macos-arm64":"macos-14","linux-x64":"ubuntu-24.04","linux-arm64":"ubuntu-24.04-arm"}')[inputs.platform] }}
+    runs-on: ${{ fromJSON('{"windows-x64":"windows-2022","macos-arm64":"macos-15","linux-x64":"ubuntu-24.04","linux-arm64":"ubuntu-24.04-arm"}')[inputs.platform] }}
     timeout-minutes: 20
     env:
       ASSET: ${{ needs.build.outputs.asset }}
