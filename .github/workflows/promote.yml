@@ -37,8 +37,8 @@ jobs:
     # Decisions only go to main.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    # For the deploy key: main only takes pull requests, and the key is let past that.
+    environment: release
     outputs:
       sha: ${{ steps.commit.outputs.sha }}
     env:
@@ -48,6 +48,8 @@ jobs:
       REASON: ${{ inputs.reason }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ssh-key: ${{ secrets.PROMOTE_DEPLOY_KEY }}
       - uses: ./.github/actions/require-role
         with:
           roles: admin maintain
