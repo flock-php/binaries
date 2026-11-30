@@ -11,7 +11,7 @@
 #   STATIC_EXTS     comma-separated extensions compiled in (required)
 #   SHARED_EXTS     comma-separated extensions built as .so (optional)
 #   TARGET          php (default: bin/php, bin/php-fpm) or frankenphp (bin/frankenphp, PHP >= 8.2)
-#   DOWNLOAD_ARGS   extra arguments for `spc download`, e.g. --custom-url=xdebug:https://… (optional)
+#   DOWNLOAD_ARGS   extra arguments for `spc download`, e.g. --custom-url=ext-xdebug:https://… (optional)
 #   FRANKENPHP_VERSION  FrankenPHP release for TARGET=frankenphp, e.g. 1.13.0 (default: newest)
 #   WORK_DIR        static-php-cli workspace (default: ./spc-work)
 #   GITHUB_TOKEN    lets static-php-cli query GitHub without the anonymous rate limit
@@ -27,12 +27,14 @@ OUT="$(mkdir -p "${2:?usage: build.sh <major.minor[.patch]> <out-dir>}" && cd "$
 : "${STATIC_EXTS:?STATIC_EXTS is required}"
 SHARED_EXTS="${SHARED_EXTS:-}"
 TARGET="${TARGET:-php}"
-# static-php-cli's gnu-native toolchain: the system's gcc and glibc.
+# static-php-cli's gnu-native toolchain: the system's gcc and glibc. (3.0 prefers SPC_TARGET,
+# which builds with zig; SPC_LIBC still selects the system compiler.)
 export SPC_LIBC=glibc
 # static-php-cli builds mongodb.so with strict -std=c17, where glibc hides POSIX types unless asked
 # for them; PHP 8.1's zend_signal.h then lacks siginfo_t (8.2+ asks for them itself).
 if [[ "$PHP_MINOR" == 8.1 ]]; then
-  export SPC_DEFAULT_C_FLAGS="-fPIC -Os -D_GNU_SOURCE"
+  # static-php-cli 3.0.0's own flags (config/env.ini, [linux]) plus -D_GNU_SOURCE.
+  export SPC_DEFAULT_CFLAGS="-fPIC -O3 -pipe -fno-plt -fno-semantic-interposition -fstack-clash-protection -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -ffunction-sections -fdata-sections -Wno-unused-command-line-argument -D_GNU_SOURCE"
 fi
 
 case "$TARGET" in
@@ -48,10 +50,10 @@ cd "$WORK_DIR"
 # no longer builds for 8.1). 3.5.3 supports PHP 8.0–8.5; 8.6 has only 3.6.0alpha1 so far.
 xdebug=3.5.3
 [[ "$PHP_MINOR" == 8.6 ]] && xdebug=3.6.0alpha1
-DOWNLOAD_ARGS="${DOWNLOAD_ARGS:-} --custom-url=xdebug:https://xdebug.org/files/xdebug-$xdebug.tgz"
+DOWNLOAD_ARGS="${DOWNLOAD_ARGS:-} --custom-url=ext-xdebug:https://xdebug.org/files/xdebug-$xdebug.tgz"
 # opentelemetry (only its hook() is used, by Flock's runtime capture): static-php-cli takes
-# whatever PECL's newest is; pin it like xdebug. Shared and not loaded by default.
-DOWNLOAD_ARGS="$DOWNLOAD_ARGS --custom-url=opentelemetry:https://pecl.php.net/get/opentelemetry-1.4.2.tgz"
+# the newest release; pin it like xdebug. Shared and not loaded by default.
+DOWNLOAD_ARGS="$DOWNLOAD_ARGS --custom-url=ext-opentelemetry:https://pecl.php.net/get/opentelemetry-1.4.2.tgz"
 
 echo "::group::static-php-cli $SPC_VERSION"
 if [[ ! -x ./spc ]]; then
@@ -82,8 +84,8 @@ fi
 # The downloads cache can come from an older patch of the minor (build-php-linux.yml's restore-keys):
 # static-php-cli would keep its php-src, so always fetch that one again.
 # shellcheck disable=SC2086
-./spc download --with-php="$with_php" --for-extensions="$all" --prefer-pre-built --retry=3 \
-  --ignore-cache-sources=php-src ${DOWNLOAD_ARGS:-}
+./spc download --with-php="$with_php" --for-extensions="$all" --prefer-binary --retry=3 \
+  --ignore-cache=php-src ${DOWNLOAD_ARGS:-}
 if [[ -z "$rc_sum" && "$PHP_VERSION" == *.*.* && ! -f "downloads/php-$PHP_VERSION.tar.xz" ]]; then
   echo "::error::static-php-cli didn't download PHP $PHP_VERSION"; ls downloads; exit 1
 fi
@@ -119,8 +121,8 @@ pending="$SHARED_EXTS"
 for attempt in 1 2 3 4; do
   echo "::group::Build $TARGET for PHP $PHP_VERSION (attempt $attempt${pending:+, shared: $pending})"
   # Start clean: libraries built for an extension we dropped would otherwise be linked
-  # without their dependencies. Pre-built libraries unpack quickly.
-  rm -rf buildroot source/php-src
+  # without their dependencies.
+  ./spc reset --yes
   ok=1
   # static-php-cli's post-build sanity checks are stricter than we need; the smoke test verifies.
   ./spc build "$STATIC_EXTS" ${pending:+--build-shared="$pending"} "${build_flags[@]}" 2>&1 | tee spc-build.out || ok=0
@@ -139,7 +141,8 @@ for attempt in 1 2 3 4; do
   done
   [[ -z "$remaining" ]] && break
 
-  failed="$(sed -n 's/.*Failed module: .*shared extension \([a-z0-9_]*\) builder.*/\1/p' spc-build.out | tail -1)"
+  # "Failed module: PHP Extension Package 'ext-xdebug'", with colour codes around it.
+  failed="$(sed -n "s/.*Failed module: .*PHP Extension Package 'ext-\([a-z0-9_]*\)'.*/\1/p" spc-build.out | tail -1)"
   if [[ -z "$failed" ]]; then
     echo "::warning::not built and no failing extension reported: $remaining"
     break
