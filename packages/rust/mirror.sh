@@ -5,8 +5,11 @@
 # archive against the SHA-256 the manifest lists for it. The documentation and the other
 # components of Rust's own installer are left out.
 #
-# Windows gets the GNU/LLVM toolchain (RUST_WINDOWS_HOST), which links with the MinGW runtime it
-# ships (rust-mingw) rather than with Microsoft's Build Tools.
+# Windows gets the GNU/LLVM toolchain (RUST_WINDOWS_HOST), which builds with LLVM-MinGW rather than
+# with Microsoft's Build Tools. LLVM-MinGW (LLVM_MINGW_VERSION, mstorsjo/llvm-mingw) comes in the
+# package, in llvm-mingw/: the linker Rust calls (x86_64-w64-mingw32-clang) and the C compiler
+# crates with C code are built with. It is checked against GitHub's SHA-256 of the release asset,
+# and goes in without what only other architectures or its debugger need.
 # Usage: packages/rust/mirror.sh <version> <platform> <out-file>
 set -euo pipefail
 . "$(dirname "$0")/../../scripts/lib.sh"
@@ -62,4 +65,22 @@ for c in "${components[@]}"; do
   rm -rf "$tmp/$c" "$tmp/$c.tar.xz"
 done
 [[ -f "$dir/LICENSE-APACHE" && -f "$dir/LICENSE-MIT" ]] || { echo "::error::no license in the Rust archives" >&2; exit 1; }
+
+if [[ "$host" == x86_64-pc-windows-gnullvm ]]; then
+  lm="llvm-mingw-${LLVM_MINGW_VERSION:?LLVM_MINGW_VERSION is required}-ucrt-x86_64"
+  fetch "https://github.com/mstorsjo/llvm-mingw/releases/download/$LLVM_MINGW_VERSION/$lm.zip" "$tmp/$lm.zip"
+  check_sha256 "$tmp/$lm.zip" "$(github_digest mstorsjo/llvm-mingw "$LLVM_MINGW_VERSION" "$lm.zip")"
+  unzip -q "$tmp/$lm.zip" -d "$tmp"
+  rm "$tmp/$lm.zip"
+  mv "$tmp/$lm" "$dir/llvm-mingw"
+  (
+    cd "$dir/llvm-mingw"
+    [[ -f LICENSE.TXT && -f bin/x86_64-w64-mingw32-clang.exe && -d x86_64-w64-mingw32 ]] \
+      || { echo "::error::$lm.zip isn't laid out as expected" >&2; exit 1; }
+    # The other architectures' libraries and compiler names, and the debugger with its Python.
+    rm -rf aarch64-w64-mingw32 armv7-w64-mingw32 i686-w64-mingw32 python
+    rm -f bin/aarch64-w64-* bin/armv7-w64-* bin/i686-w64-* bin/*lldb* bin/libpython*
+  )
+  echo "✓ LLVM-MinGW $LLVM_MINGW_VERSION in llvm-mingw/"
+fi
 pack "$dir" "$OUT"

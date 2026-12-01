@@ -190,9 +190,9 @@ switch ($Package) {
         }
     }
     'rust' {
-        # Only the package and Windows itself on PATH: the toolchain has to link a program with
-        # what it ships (rust-mingw), not with the runner's Visual Studio or MinGW.
-        $env:PATH = "$D\bin;$env:SystemRoot\System32;$env:SystemRoot"
+        # Only the package and Windows itself on PATH, as Flock's shims run it: the toolchain has to
+        # build with the LLVM-MinGW it ships, not with the runner's Visual Studio or MinGW.
+        $env:PATH = "$D\bin;$D\llvm-mingw\bin;$env:SystemRoot\System32;$env:SystemRoot"
         $env:CARGO_HOME = "$tmp\cargo"
         $env:CARGO_TARGET_DIR = "$tmp\target"
         Check 'rustc' { Invoke-Native "$D/bin/rustc.exe" @('--version') }
@@ -203,6 +203,23 @@ switch ($Package) {
             $out = Invoke-Native "$D/bin/cargo.exe" @('run', '--quiet', '--manifest-path', "$tmp\hello\Cargo.toml")
             if ($out -ne 'Hello, world!') { throw "printed $out" }
             $out
+        }
+        # Crates with C and assembly in them, which a Laravel for Rust app has: built with the
+        # package's own C compiler.
+        Check 'builds crates with C code (mimalloc, ring)' {
+            Invoke-Native "$D/bin/cargo.exe" @('add', '--quiet', '--manifest-path', "$tmp\hello\Cargo.toml", 'mimalloc@0.1', 'ring@0.17') | Out-Null
+            Set-Content "$tmp\hello\src\main.rs" @'
+#[global_allocator]
+static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
+fn main() {
+    let digest = ring::digest::digest(&ring::digest::SHA256, b"flock");
+    println!("{}", digest.as_ref().len());
+}
+'@
+            $out = Invoke-Native "$D/bin/cargo.exe" @('run', '--quiet', '--manifest-path', "$tmp\hello\Cargo.toml")
+            if ($out -ne '32') { throw "printed $out" }
+            'SHA-256 through ring, allocated by mimalloc'
         }
         Check 'clippy' { Invoke-Native "$D/bin/cargo.exe" @('clippy', '--version') }
         Check 'rustfmt' { Invoke-Native "$D/bin/cargo.exe" @('fmt', '--version') }

@@ -33,7 +33,7 @@ vendor's own binaries, checked against the vendor's checksum or signature.
 | `rustfs` | mirrored | mirrored | mirrored | 1 |
 | `cloudflared` | mirrored (Cloudflare's signed build, for `flock share`) | mirrored (Cloudflare's signed build) | mirrored | 2026 |
 | `node` | mirrored | mirrored | mirrored | 16, 18, 20, 22, 24, 26 |
-| `rust` | mirrored: rustc, cargo, the standard library, clippy and rustfmt | mirrored: the GNU/LLVM toolchain, with the MinGW runtime it links with | mirrored | 1 |
+| `rust` | mirrored: rustc, cargo, the standard library, clippy and rustfmt | mirrored: the GNU/LLVM toolchain, with LLVM-MinGW to link and to compile C with | mirrored | 1 |
 | `laravel-cli` | mirrored (for Laravel for Rust apps) | mirrored | mirrored (x64: the static build) | 0 |
 
 The versions column lists release lines: every day the newest upstream release of each line is
@@ -145,7 +145,7 @@ build has `flock-package.json` at the top (what it is, how it was built) and `LI
 | `mariadb` (macOS, Linux) | `bin/`, `scripts/mariadb-install-db`, `share/`, `lib/plugin/`; run with `--basedir` |
 | `valkey`, `redis` | `<name>-server`, `<name>-cli`, `<name>-benchmark` (Windows: with the MSYS2 DLLs) |
 | `meilisearch`, `rustfs`, `typesense`, `cloudflared`, `laravel-cli` | the executable and its license |
-| `rust` | `bin/` (`rustc`, `cargo`, `cargo-clippy`, `rustfmt`, …), `lib/`: one folder made of Rust's own archives; put `bin/` on `PATH` |
+| `rust` | `bin/` (`rustc`, `cargo`, `cargo-clippy`, `rustfmt`, …), `lib/`: one folder made of Rust's own archives; put `bin/` on `PATH` (Windows: and `llvm-mingw/bin/`) |
 
 ### Things to know
 
