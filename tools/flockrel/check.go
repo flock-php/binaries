@@ -149,6 +149,8 @@ var lineSources = map[string]struct {
 	"typesense":   {github: "typesense/typesense"},
 	"rustfs":      {github: "rustfs/rustfs"},
 	"cloudflared": {github: "cloudflare/cloudflared"},
+	"rust":        {github: "rust-lang/rust"},
+	"laravel-cli": {github: "laravel/cli-releases"},
 	"pgvector":    {github: "pgvector/pgvector"},
 	"timescaledb": {github: "timescale/timescaledb"},
 	"postgis":     {github: "postgis/postgis"},
@@ -159,7 +161,8 @@ var displayNames = map[string]string{
 	"php": "PHP", "postgres": "PostgreSQL", "mariadb": "MariaDB", "mysql": "MySQL", "mongodb": "MongoDB",
 	"redis": "Redis", "valkey": "Valkey", "node": "Node.js", "meilisearch": "Meilisearch",
 	"typesense": "Typesense", "rustfs": "RustFS", "cloudflared": "cloudflared", "pgvector": "pgvector",
-	"timescaledb": "TimescaleDB", "postgis": "PostGIS", "pgrouting": "pgRouting",
+	"timescaledb": "TimescaleDB", "postgis": "PostGIS", "pgrouting": "pgRouting", "rust": "Rust",
+	"laravel-cli": "the Laravel CLI",
 }
 
 // truncate cuts a version to the parts a line has: (1.54, 1) → 1, (8.10.2, 2) → 8.10.
