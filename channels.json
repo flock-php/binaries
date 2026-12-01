@@ -73,6 +73,18 @@
     "frankenphp-8.5.12-build2-macos-arm64": {
       "stable": "2026-10-21T20:54:26Z"
     },
+    "laravel-cli-0.3.0-build1-linux-arm64": {
+      "beta": "2026-12-01T22:08:25Z"
+    },
+    "laravel-cli-0.3.0-build1-linux-x64": {
+      "beta": "2026-12-01T22:08:25Z"
+    },
+    "laravel-cli-0.3.0-build1-macos-arm64": {
+      "beta": "2026-12-01T22:08:25Z"
+    },
+    "laravel-cli-0.3.0-build1-windows-x64": {
+      "beta": "2026-12-01T22:08:25Z"
+    },
     "mariadb-10.11.19-build1-linux-arm64": {
       "beta": "2026-10-26T13:01:08Z"
     },
