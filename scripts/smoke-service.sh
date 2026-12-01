@@ -156,6 +156,24 @@ case "$PKG" in
     check "npm $(PATH="$D/bin:$PATH" "$D/bin/npm" --version 2>&1)" env PATH="$D/bin:$PATH" "$D/bin/npm" --version
     ;;
 
+  rust)
+    # With the package's bin first on PATH, as Flock's shims run it: cargo finds clippy and rustfmt
+    # there. Building links with the system's C compiler, which Flock asks for.
+    export PATH="$D/bin:$PATH" CARGO_HOME="$tmp/cargo" CARGO_TARGET_DIR="$tmp/target"
+    check "$(rustc --version 2>&1)" rustc --version
+    check "$(cargo --version 2>&1)" cargo --version
+    check "its own standard library" bash -c '[[ "$(rustc --print sysroot)" -ef "$1" ]]' _ "$D"
+    check "cargo new" cargo new --quiet --vcs none "$tmp/hello"
+    check "builds and runs a program" bash -c 'cd "$1" && [[ "$(cargo run --quiet)" == "Hello, world!" ]]' _ "$tmp/hello"
+    check "$(cargo clippy --version 2>&1)" bash -c 'cd "$1" && cargo clippy --quiet' _ "$tmp/hello"
+    check "$(cargo fmt --version 2>&1)" bash -c 'cd "$1" && cargo fmt --check' _ "$tmp/hello"
+    ;;
+
+  laravel-cli)
+    check "$("$D/laravel" --version 2>&1 | head -1)" bash -c '"$1" --version | grep -q "^Laravel CLI "' _ "$D/laravel"
+    check "creates Laravel for Rust apps" bash -c '"$1" new --help | grep -q -- --rust' _ "$D/laravel"
+    ;;
+
   *) fail "no smoke test for $PKG" ;;
 esac
 

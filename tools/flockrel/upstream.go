@@ -21,6 +21,8 @@ var latestFuncs = map[string]func(lines []string) (map[string]string, error){
 	"rustfs":      latestFromGitHubReleases("rustfs/rustfs"),
 	"cloudflared": latestFromGitHubReleases("cloudflare/cloudflared"),
 	"node":        latestNode,
+	"rust":        latestFromGitHubReleases("rust-lang/rust"),
+	"laravel-cli": latestFromGitHubReleases("laravel/cli-releases"),
 	"pgvector":    latestFromGitHubTags("pgvector/pgvector"),
 	"timescaledb": latestFromGitHubReleases("timescale/timescaledb"),
 	"postgis":     latestPostGIS,

@@ -189,6 +189,25 @@
         "linux-arm64": { "how": "mirror", "build": 1 }
       }
     },
+    "rust": {
+      "lines": ["1"],
+      "platforms": {
+        "macos-arm64": { "how": "mirror", "build": 1 },
+        "windows-x64": { "how": "mirror", "build": 1 },
+        "linux-x64": { "how": "mirror", "build": 1 },
+        "linux-arm64": { "how": "mirror", "build": 1 }
+      },
+      "env": { "RUST_WINDOWS_HOST": "x86_64-pc-windows-gnullvm" }
+    },
+    "laravel-cli": {
+      "lines": ["0"],
+      "platforms": {
+        "macos-arm64": { "how": "mirror", "build": 1 },
+        "windows-x64": { "how": "mirror", "build": 1 },
+        "linux-x64": { "how": "mirror", "build": 1 },
+        "linux-arm64": { "how": "mirror", "build": 1 }
+      }
+    },
     "node": {
       "lines": ["16", "18", "20", "22", "24", "26"],
       "platforms": {

@@ -189,6 +189,28 @@ switch ($Package) {
             "$($exts.Count) loaded"
         }
     }
+    'rust' {
+        # Only the package and Windows itself on PATH: the toolchain has to link a program with
+        # what it ships (rust-mingw), not with the runner's Visual Studio or MinGW.
+        $env:PATH = "$D\bin;$env:SystemRoot\System32;$env:SystemRoot"
+        $env:CARGO_HOME = "$tmp\cargo"
+        $env:CARGO_TARGET_DIR = "$tmp\target"
+        Check 'rustc' { Invoke-Native "$D/bin/rustc.exe" @('--version') }
+        Check 'cargo' { Invoke-Native "$D/bin/cargo.exe" @('--version') }
+        Check 'host' { ((Invoke-Native "$D/bin/rustc.exe" @('-vV')) -split "`n" | Select-String '^host:').ToString() }
+        Check 'cargo new' { Invoke-Native "$D/bin/cargo.exe" @('new', '--quiet', '--vcs', 'none', "$tmp\hello") }
+        Check 'builds and runs a program' {
+            $out = Invoke-Native "$D/bin/cargo.exe" @('run', '--quiet', '--manifest-path', "$tmp\hello\Cargo.toml")
+            if ($out -ne 'Hello, world!') { throw "printed $out" }
+            $out
+        }
+        Check 'clippy' { Invoke-Native "$D/bin/cargo.exe" @('clippy', '--version') }
+        Check 'rustfmt' { Invoke-Native "$D/bin/cargo.exe" @('fmt', '--version') }
+    }
+    'laravel-cli' {
+        Check 'laravel' { $v = Invoke-Native "$D/laravel.exe" @('--version'); if ($v -notmatch '^Laravel CLI ') { throw "printed $v" }; $v }
+        Check 'creates Laravel for Rust apps' { if (-not ((Invoke-Native "$D/laravel.exe" @('new', '--help')) -match '--rust')) { throw 'no --rust' } }
+    }
     default { $results.Add("| $Package | ✗ no smoke test |"); $failed = $true }
 }
 
