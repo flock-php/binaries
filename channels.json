@@ -74,16 +74,20 @@
       "stable": "2026-10-21T20:54:26Z"
     },
     "laravel-cli-0.3.0-build1-linux-arm64": {
-      "beta": "2026-12-01T22:08:25Z"
+      "beta": "2026-12-01T22:08:25Z",
+      "stable": "2026-12-02T13:50:58Z"
     },
     "laravel-cli-0.3.0-build1-linux-x64": {
-      "beta": "2026-12-01T22:08:25Z"
+      "beta": "2026-12-01T22:08:25Z",
+      "stable": "2026-12-02T13:50:58Z"
     },
     "laravel-cli-0.3.0-build1-macos-arm64": {
-      "beta": "2026-12-01T22:08:25Z"
+      "beta": "2026-12-01T22:08:25Z",
+      "stable": "2026-12-02T13:50:58Z"
     },
     "laravel-cli-0.3.0-build1-windows-x64": {
-      "beta": "2026-12-01T22:08:25Z"
+      "beta": "2026-12-01T22:08:25Z",
+      "stable": "2026-12-02T13:50:58Z"
     },
     "mariadb-10.11.19-build1-linux-arm64": {
       "beta": "2026-10-26T13:01:08Z"
