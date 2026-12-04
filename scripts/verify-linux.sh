@@ -3,6 +3,8 @@
 # every ELF file links only libraries a desktop Linux always has (glibc, libstdc++, libgcc, zlib, libuuid, ncurses)
 # or that the package bundles itself, and needs no newer glibc than the build machine's (the
 # oldest Ubuntu LTS Flock supports). Prints one line per problem; fails if there is any.
+# Files in a testdata folder aren't checked: they are what a toolchain's own tests read (Go's
+# debug/elf has libraries of other systems there), and nothing runs them.
 # Usage: scripts/verify-linux.sh <dir>
 #   LINUX_SYSTEM_LIBS  more system libraries a mirrored package may link (versions.json: MongoDB's
 #                      OpenSSL and libcurl); Flock's Linux packages depend on them
@@ -30,7 +32,7 @@ while IFS= read -r -d '' f; do
   if [[ -n "$newest" && "$(printf '%s\n%s\n' "$newest" "$max_glibc" | sort -V | tail -1)" != "$max_glibc" ]]; then
     echo "✗ ${f#"$DIR"/} needs glibc $newest, newer than $max_glibc"; problems=$((problems + 1))
   fi
-done < <(find "$DIR" -type f -print0)
+done < <(find "$DIR" -type f -not -path '*/testdata/*' -print0)
 
 echo "checked $checked ELF files, glibc ≤ $max_glibc"
 [[ $problems -eq 0 ]] && echo "✓ only system libraries and the package's own"
