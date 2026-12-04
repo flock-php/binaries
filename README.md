@@ -34,7 +34,8 @@ vendor's own binaries, checked against the vendor's checksum or signature.
 | `cloudflared` | mirrored (Cloudflare's signed build, for `flock share`) | mirrored (Cloudflare's signed build) | mirrored | 2026 |
 | `node` | mirrored | mirrored | mirrored | 16, 18, 20, 22, 24, 26 |
 | `rust` | mirrored: rustc, cargo, the standard library, clippy and rustfmt | mirrored: the GNU/LLVM toolchain, with LLVM-MinGW to link and to compile C with | mirrored | 1 |
-| `laravel-cli` | mirrored (for Laravel for Rust apps) | mirrored | mirrored (x64: the static build) | 0 |
+| `go` | mirrored: Go's own archive (`go`, `gofmt`, the standard library) | mirrored | mirrored | 1 |
+| `laravel-cli` | mirrored (for Laravel for Rust and for Go apps) | mirrored | mirrored (x64: the static build) | 0 |
 
 The versions column lists release lines: every day the newest upstream release of each line is
 looked up (`tools/flockrel/upstream.go`, php.net and windows.php.net for PHP) and built or mirrored
@@ -145,6 +146,7 @@ build has `flock-package.json` at the top (what it is, how it was built) and `LI
 | `mariadb` (macOS, Linux) | `bin/`, `scripts/mariadb-install-db`, `share/`, `lib/plugin/`; run with `--basedir` |
 | `valkey`, `redis` | `<name>-server`, `<name>-cli`, `<name>-benchmark` (Windows: with the MSYS2 DLLs) |
 | `meilisearch`, `rustfs`, `typesense`, `cloudflared`, `laravel-cli` | the executable and its license |
+| `go` | `bin/` (`go`, `gofmt`), `pkg/`, `src/`, …: Go's archive without its top folder, a GOROOT to run from |
 | `rust` | `bin/` (`rustc`, `cargo`, `cargo-clippy`, `rustfmt`, …), `lib/`: one folder made of Rust's own archives; put `bin/` on `PATH` (Windows: and `llvm-mingw/bin/`) |
 
 ### Things to know

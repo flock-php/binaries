@@ -224,9 +224,47 @@ fn main() {
         Check 'clippy' { Invoke-Native "$D/bin/cargo.exe" @('clippy', '--version') }
         Check 'rustfmt' { Invoke-Native "$D/bin/cargo.exe" @('fmt', '--version') }
     }
+    'go' {
+        # Only the package and Windows itself on PATH and no GOROOT, as Flock's shims run it; never
+        # another toolchain, which Go would download when asked for a newer one.
+        $env:PATH = "$D\bin;$env:SystemRoot\System32;$env:SystemRoot"
+        $env:GOROOT = $null
+        $env:GOTOOLCHAIN = 'local'
+        $env:GOPATH = "$tmp\gopath"
+        $env:GOCACHE = "$tmp\gocache"
+        $env:GOFLAGS = '-modcacherw'
+        Check 'go' { Invoke-Native "$D/bin/go.exe" @('version') }
+        Check 'its own standard library' {
+            $root = Invoke-Native "$D/bin/go.exe" @('env', 'GOROOT')
+            if ((Resolve-Path $root).Path -ne (Resolve-Path $D).Path) { throw "GOROOT is $root" }
+            $root
+        }
+        Check 'builds and runs a program' {
+            New-Item -ItemType Directory "$tmp\hello" | Out-Null
+            Set-Content "$tmp\hello\go.mod" "module hello`n"
+            Set-Content "$tmp\hello\main.go" @'
+package main
+
+import (
+	"crypto/sha256"
+	"fmt"
+)
+
+func main() {
+	fmt.Println(len(sha256.Sum256([]byte("flock"))))
+}
+'@
+            Push-Location "$tmp\hello"
+            try { $out = Invoke-Native "$D/bin/go.exe" @('run', '.') } finally { Pop-Location }
+            if ($out -ne '32') { throw "printed $out" }
+            $out
+        }
+        Check 'gofmt' { Invoke-Native "$D/bin/gofmt.exe" @('-l', "$tmp\hello\main.go") | Out-Null; 'formats' }
+    }
     'laravel-cli' {
         Check 'laravel' { $v = Invoke-Native "$D/laravel.exe" @('--version'); if ($v -notmatch '^Laravel CLI ') { throw "printed $v" }; $v }
         Check 'creates Laravel for Rust apps' { if (-not ((Invoke-Native "$D/laravel.exe" @('new', '--help')) -match '--rust')) { throw 'no --rust' } }
+        Check 'creates Laravel for Go apps' { if (-not ((Invoke-Native "$D/laravel.exe" @('new', '--help')) -match '--go')) { throw 'no --go' } }
     }
     default { $results.Add("| $Package | ✗ no smoke test |"); $failed = $true }
 }

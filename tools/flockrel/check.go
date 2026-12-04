@@ -135,6 +135,7 @@ func (liveSources) githubVersions(repo, prefix string) ([]string, error) {
 var lineSources = map[string]struct {
 	eol        string // endoflife.date product
 	github     string // or GitHub releases (no end-of-life data)
+	tagPrefix  string // what the repository's tags have before the version ("go" in go1.27.4)
 	ltsOnly    bool
 	evenMajors bool
 }{
@@ -150,6 +151,7 @@ var lineSources = map[string]struct {
 	"rustfs":      {github: "rustfs/rustfs"},
 	"cloudflared": {github: "cloudflare/cloudflared"},
 	"rust":        {github: "rust-lang/rust"},
+	"go":          {github: "golang/go", tagPrefix: "go"},
 	"laravel-cli": {github: "laravel/cli-releases"},
 	"pgvector":    {github: "pgvector/pgvector"},
 	"timescaledb": {github: "timescale/timescaledb"},
@@ -161,7 +163,7 @@ var displayNames = map[string]string{
 	"php": "PHP", "postgres": "PostgreSQL", "mariadb": "MariaDB", "mysql": "MySQL", "mongodb": "MongoDB",
 	"redis": "Redis", "valkey": "Valkey", "node": "Node.js", "meilisearch": "Meilisearch",
 	"typesense": "Typesense", "rustfs": "RustFS", "cloudflared": "cloudflared", "pgvector": "pgvector",
-	"timescaledb": "TimescaleDB", "postgis": "PostGIS", "pgrouting": "pgRouting", "rust": "Rust",
+	"timescaledb": "TimescaleDB", "postgis": "PostGIS", "pgrouting": "pgRouting", "rust": "Rust", "go": "Go",
 	"laravel-cli": "the Laravel CLI",
 }
 
@@ -306,7 +308,7 @@ func check(v *versions, phpBuildScript string, src sources, now time.Time) (find
 		if s.eol != "" {
 			cycles, err = src.eolCycles(s.eol)
 		} else {
-			upstream, err = src.githubVersions(s.github, "")
+			upstream, err = src.githubVersions(s.github, s.tagPrefix)
 		}
 		if err != nil {
 			problems = append(problems, pkg+": "+err.Error())

@@ -199,6 +199,15 @@
       },
       "env": { "RUST_WINDOWS_HOST": "x86_64-pc-windows-gnullvm", "LLVM_MINGW_VERSION": "20261117" }
     },
+    "go": {
+      "lines": ["1"],
+      "platforms": {
+        "macos-arm64": { "how": "mirror", "build": 1 },
+        "windows-x64": { "how": "mirror", "build": 1 },
+        "linux-x64": { "how": "mirror", "build": 1 },
+        "linux-arm64": { "how": "mirror", "build": 1 }
+      }
+    },
     "laravel-cli": {
       "lines": ["0"],
       "platforms": {
