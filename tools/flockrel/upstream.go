@@ -22,6 +22,7 @@ var latestFuncs = map[string]func(lines []string) (map[string]string, error){
 	"cloudflared": latestFromGitHubReleases("cloudflare/cloudflared"),
 	"node":        latestNode,
 	"rust":        latestFromGitHubReleases("rust-lang/rust"),
+	"go":          latestGo,
 	"laravel-cli": latestFromGitHubReleases("laravel/cli-releases"),
 	"pgvector":    latestFromGitHubTags("pgvector/pgvector"),
 	"timescaledb": latestFromGitHubReleases("timescale/timescaledb"),
@@ -235,6 +236,24 @@ func latestNode(lines []string) (map[string]string, error) {
 	var vs []string
 	for _, r := range rels {
 		vs = append(vs, strings.TrimPrefix(r.Version, "v"))
+	}
+	return newestPerLine(lines, vs), nil
+}
+
+// latestGo reads go.dev's list of the supported releases; the line is the major, 1.
+func latestGo(lines []string) (map[string]string, error) {
+	var rels []struct {
+		Version string `json:"version"`
+		Stable  bool   `json:"stable"`
+	}
+	if err := getJSON("https://go.dev/dl/?mode=json", &rels); err != nil {
+		return nil, err
+	}
+	var vs []string
+	for _, r := range rels {
+		if r.Stable {
+			vs = append(vs, strings.TrimPrefix(r.Version, "go"))
+		}
 	}
 	return newestPerLine(lines, vs), nil
 }
