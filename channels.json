@@ -73,6 +73,18 @@
     "frankenphp-8.5.12-build2-macos-arm64": {
       "stable": "2026-10-21T20:54:26Z"
     },
+    "go-1.27.4-build1-linux-arm64": {
+      "beta": "2026-12-04T12:51:11Z"
+    },
+    "go-1.27.4-build1-linux-x64": {
+      "beta": "2026-12-04T12:51:11Z"
+    },
+    "go-1.27.4-build1-macos-arm64": {
+      "beta": "2026-12-04T12:51:11Z"
+    },
+    "go-1.27.4-build1-windows-x64": {
+      "beta": "2026-12-04T12:51:11Z"
+    },
     "laravel-cli-0.3.0-build1-linux-arm64": {
       "beta": "2026-12-01T22:08:25Z",
       "stable": "2026-12-02T13:50:58Z"
