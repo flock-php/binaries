@@ -66,6 +66,10 @@ for f in "$OUT"/bin/* "$OUT"/lib/*.so*; do
   [[ -f "$f" && ! -L "$f" ]] && file -b "$f" | grep -q '^ELF' && patchelf --set-rpath '$ORIGIN/../lib:$ORIGIN' "$f"
 done
 
+# With ICU, utils/pg_locale.h includes <unicode/ucol.h>: ICU's headers go next to the server's,
+# where every extension build (pg_config --includedir-server) already looks.
+cp -R "$WORK/icu/include/unicode" "$("$OUT/bin/pg_config" --includedir-server)/"
+
 mkdir -p "$OUT/LICENSES"
 cp COPYRIGHT "$OUT/LICENSES/postgresql.txt"
 cp "$WORK/openssl/LICENSE.txt" "$OUT/LICENSES/openssl.txt"

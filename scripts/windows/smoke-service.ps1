@@ -100,7 +100,9 @@ switch ($Package) {
         Check 'headers and import library for extensions' {
             $server = (Invoke-Native "$bin/pg_config.exe" @('--includedir-server')).Trim()
             $libdir = (Invoke-Native "$bin/pg_config.exe" @('--libdir')).Trim()
-            foreach ($f in (Join-Path $server 'postgres.h'), (Join-Path $server 'fmgr.h'), (Join-Path $libdir 'postgres.lib')) {
+            # utils/pg_locale.h includes ICU's <unicode/ucol.h>, which the package has to ship.
+            foreach ($f in (Join-Path $server 'postgres.h'), (Join-Path $server 'fmgr.h'), (Join-Path $server 'utils/pg_locale.h'),
+                (Join-Path $server 'unicode/ucol.h'), (Join-Path $libdir 'postgres.lib')) {
                 if (-not (Test-Path $f)) { throw "no $f" }
             }
         }

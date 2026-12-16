@@ -158,10 +158,13 @@ build has `flock-package.json` at the top (what it is, how it was built) and `LI
 - **PostgreSQL has ICU** (static on macOS and Linux, `ICU_VERSION` in `versions.json`; vcpkg's DLLs
   on Windows), so ICU collations work: `CREATE COLLATION … (provider = icu, …)`, including the
   non-deterministic ones that stand in for MySQL's `*_ci`, `initdb --locale-provider=icu`, and
-  dumps taken on servers that use them (most do: with ICU, `initdb` defaults to it since
-  PostgreSQL 16) restore. Flock's own `initdb` keeps `--locale=C`. A newer ICU changes collation
-  versions, which PostgreSQL reports (`ALTER COLLATION … REFRESH VERSION`): updating the pin is a
-  rebuild, like OpenSSL. On Linux, `postgres` and `initdb` link the system's libstdc++ for it.
+  dumps taken on servers that use them restore. Flock's own `initdb` keeps `--locale=C`. ICU's
+  headers ship with the server's (`pg_config --includedir-server`), as `utils/pg_locale.h`
+  includes them. A newer ICU can change sort order, and PostgreSQL then reports a collation
+  version mismatch: rebuild the indexes and other objects that use an affected collation
+  (`REINDEX`) before `ALTER COLLATION … REFRESH VERSION`, which only records the new version.
+  Updating the pin is a rebuild, like OpenSSL. On Linux, `postgres` and `initdb` link the system's
+  libstdc++ for it.
 - **PHP on Windows** is only mirrored while it is windows.php.net's current build of its minor
   (older builds have no published checksum): a patch the daily run misses entirely is skipped.
 - **Meilisearch** is only ever the MIT Community Edition, never the BUSL `meilisearch-enterprise-*`

@@ -57,9 +57,10 @@ case "$PKG" in
       -c 'create extension pgcrypto; create extension "uuid-ossp"; create extension pg_trgm; create extension hstore; create extension citext' \
       -c "select digest('flock', 'sha256'), uuid_generate_v4(), gen_random_uuid(), similarity('flock', 'block'), 'a=>1'::hstore, 'A'::citext = 'a'"
     # Extensions build against the package with its own pg_config (PGXS), into a folder of their
-    # own, and load from there through symlinks, the way Flock links them.
+    # own, and load from there through symlinks, the way Flock links them. utils/pg_locale.h
+    # includes ICU's <unicode/ucol.h>, which the package has to ship.
     mkdir -p "$tmp/hello" "$tmp/custom"
-    printf '#include "postgres.h"\n#include "fmgr.h"\nPG_MODULE_MAGIC;\nPG_FUNCTION_INFO_V1(hello);\nDatum hello(PG_FUNCTION_ARGS) { PG_RETURN_INT32(42); }\n' >"$tmp/hello/hello.c"
+    printf '#include "postgres.h"\n#include "fmgr.h"\n#include "utils/pg_locale.h"\nPG_MODULE_MAGIC;\nPG_FUNCTION_INFO_V1(hello);\nDatum hello(PG_FUNCTION_ARGS) { PG_RETURN_INT32(42); }\n' >"$tmp/hello/hello.c"
     printf "default_version = '1.0'\nmodule_pathname = '\$libdir/hello'\nrelocatable = true\n" >"$tmp/hello/hello.control"
     printf "CREATE FUNCTION hello() RETURNS int AS 'MODULE_PATHNAME' LANGUAGE C;\n" >"$tmp/hello/hello--1.0.sql"
     printf 'MODULES = hello\nEXTENSION = hello\nDATA = hello--1.0.sql\nPGXS := $(shell $(PG_CONFIG) --pgxs)\ninclude $(PGXS)\n' >"$tmp/hello/Makefile"

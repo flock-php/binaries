@@ -99,6 +99,10 @@ our `$config;
 foreach ($dll in Get-ChildItem (Join-Path $deps 'bin') -Filter '*.dll') {
     Copy-Item $dll.FullName (Join-Path $Out 'bin') -Force
 }
+# With ICU, utils/pg_locale.h includes <unicode/ucol.h>: ICU's headers go next to the server's,
+# where every extension build (pg_config --includedir-server) already looks.
+$includeServer = (& (Join-Path $Out 'bin/pg_config.exe') --includedir-server).Trim()
+Copy-Item (Join-Path $deps 'include/unicode') $includeServer -Recurse -Force
 # The headers and import libraries (postgres.lib) stay, so extensions can be built against this
 # PostgreSQL with MSVC; debug symbols and docs go.
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue (Join-Path $Out 'symbols'), (Join-Path $Out 'doc'), (Join-Path $Out 'share/doc')
