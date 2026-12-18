@@ -33,6 +33,7 @@ vendor's own binaries, checked against the vendor's checksum or signature.
 | `typesense` | mirrored | – (no Windows build upstream) | mirrored | 29, 30 |
 | `rustfs` | mirrored | mirrored | mirrored | 1 |
 | `cloudflared` | mirrored (Cloudflare's signed build, for `flock share`) | mirrored (Cloudflare's signed build) | mirrored | 2026 |
+| `bun` | mirrored | mirrored | mirrored | 1 |
 | `node` | mirrored | mirrored | mirrored | 16, 18, 20, 22, 24, 26 |
 | `rust` | mirrored: rustc, cargo, the standard library, clippy and rustfmt | mirrored: the GNU/LLVM toolchain, with LLVM-MinGW to link and to compile C with | mirrored | 1 |
 | `go` | mirrored: Go's own archive (`go`, `gofmt`, the standard library) | mirrored | mirrored | 1 |

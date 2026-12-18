@@ -21,6 +21,7 @@ var latestFuncs = map[string]func(lines []string) (map[string]string, error){
 	"typesense":   latestFromGitHubReleases("typesense/typesense"),
 	"rustfs":      latestFromGitHubReleases("rustfs/rustfs"),
 	"cloudflared": latestFromGitHubReleases("cloudflare/cloudflared"),
+	"bun":         latestBun,
 	"node":        latestNode,
 	"rust":        latestFromGitHubReleases("rust-lang/rust"),
 	"go":          latestGo,
@@ -224,6 +225,16 @@ func latestMongoDB(lines []string) (map[string]string, error) {
 		}
 	}
 	return newestPerLine(lines, vs), nil
+}
+
+// latestBun uses the same bun-v prefix as release-line discovery.
+func latestBun(lines []string) (map[string]string, error) {
+	src := lineSources["bun"]
+	versions, err := (liveSources{}).githubVersions(src.github, src.tagPrefix)
+	if err != nil {
+		return nil, err
+	}
+	return newestPerLine(lines, versions), nil
 }
 
 // latestNode reads nodejs.org's release index; lines are majors.

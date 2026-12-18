@@ -146,6 +146,7 @@ var lineSources = map[string]struct {
 	"redis":       {eol: "redis"},
 	"valkey":      {eol: "valkey"},
 	"rabbitmq":    {eol: "rabbitmq"},
+	"bun":         {github: "oven-sh/bun", tagPrefix: "bun-"},
 	"node":        {eol: "nodejs", evenMajors: true},
 	"meilisearch": {eol: "meilisearch"},
 	"typesense":   {github: "typesense/typesense"},
@@ -162,7 +163,7 @@ var lineSources = map[string]struct {
 
 var displayNames = map[string]string{
 	"php": "PHP", "postgres": "PostgreSQL", "mariadb": "MariaDB", "mysql": "MySQL", "mongodb": "MongoDB",
-	"redis": "Redis", "valkey": "Valkey", "node": "Node.js", "meilisearch": "Meilisearch",
+	"redis": "Redis", "valkey": "Valkey", "bun": "Bun", "node": "Node.js", "meilisearch": "Meilisearch",
 	"typesense": "Typesense", "rustfs": "RustFS", "cloudflared": "cloudflared", "pgvector": "pgvector",
 	"timescaledb": "TimescaleDB", "postgis": "PostGIS", "pgrouting": "pgRouting", "rust": "Rust", "go": "Go",
 	"laravel-cli": "the Laravel CLI", "rabbitmq": "RabbitMQ",

@@ -243,6 +243,9 @@ switch ($Package) {
         Check 'cloudflared' { ((Invoke-Native "$D/cloudflared.exe" @('--version')) -split "`n")[0] }
         Check 'has --allowed-mail' { if (-not ((Invoke-Native "$D/cloudflared.exe" @('tunnel', '--help')) -match '--allowed-mail')) { throw 'no --allowed-mail' } }
     }
+    'bun' {
+        Check 'bun' { Invoke-Native "$D/bun.exe" @('-e', 'if (!Bun.version.startsWith("1.")) process.exit(1)') }
+    }
     'node' {
         Check 'node' { Invoke-Native "$D/node.exe" @('-e', 'console.log(process.version, require(''crypto'').createHash(''sha256'').update(''x'').digest(''hex'').length)') }
         Check 'npm' { Invoke-Native "$D/npm.cmd" @('--version') }
