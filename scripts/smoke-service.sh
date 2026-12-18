@@ -192,6 +192,9 @@ case "$PKG" in
     check "has --allowed-mail" bash -c '"$1" tunnel --help 2>&1 | grep -q -- --allowed-mail' _ "$D/cloudflared"
     ;;
 
+  bun)
+    check "bun" "$D/bun" -e 'if (!Bun.version.startsWith("1.")) process.exit(1)'
+    ;;
   node)
     check "node $("$D/bin/node" --version)" "$D/bin/node" -e 'require("crypto").createHash("sha256").update("x").digest("hex")'
     # npm starts with #!/usr/bin/env node: the package's node has to come first on PATH.
