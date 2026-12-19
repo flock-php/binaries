@@ -326,7 +326,8 @@ func check(v *versions, phpBuildScript string, src sources, now time.Time) (find
 	type pin struct{ name, current, repo, prefix, where, sameLine string }
 	pins := []pin{
 		{"FrankenPHP", v.FrankenPHP.Version, "php/frankenphp", "", "`frankenphp.version` (then raise `frankenphp.*.build`)", ""},
-		{"static-php-cli", v.PHP.MacOS.SPC, "crazywhalecc/static-php-cli", "", "`php.macos.spc` (then raise `php.macos.build` and `frankenphp.macos.build`)", ""},
+		{"StaticPHP (macOS)", v.PHP.MacOS.SPC, "crazywhalecc/static-php-cli", "", "`php.macos.spc` (then raise `php.macos.build` and `frankenphp.macos.build`)", ""},
+		{"StaticPHP (Linux)", v.PHP.Linux.SPC, "crazywhalecc/static-php-cli", "", "`php.linux.spc` (then raise `php.linux.build` and `frankenphp.linux.build`)", ""},
 	}
 	if cmake := envPin(v, "CMAKE_VERSION"); cmake != "" {
 		pins = append(pins, pin{"CMake", cmake, "Kitware/CMake", "", "`CMAKE_VERSION` of the PostgreSQL extensions (macOS builds only; no rebuild needed)", ""})
@@ -349,7 +350,11 @@ func check(v *versions, phpBuildScript string, src sources, now time.Time) (find
 		pins = append(pins, pin{"Erlang/OTP", otp, "erlang/otp", "OTP-", "`OTP_VERSION` of rabbitmq (then raise its `build`)", truncate(otp, 1)})
 	}
 	for _, ext := range []struct{ name, repo string }{{"xdebug", "xdebug/xdebug"}, {"opentelemetry", "open-telemetry/opentelemetry-php-instrumentation"}} {
-		if m := regexp.MustCompile(ext.name + `-([0-9.]+)\.tgz`).FindStringSubmatch(phpBuildScript); m != nil {
+		m := regexp.MustCompile(`(?m)^` + ext.name + `=([0-9]+(?:\.[0-9]+)+)$`).FindStringSubmatch(phpBuildScript)
+		if m == nil {
+			m = regexp.MustCompile(ext.name + `-([0-9.]+)\.tgz`).FindStringSubmatch(phpBuildScript)
+		}
+		if m != nil {
 			pins = append(pins, pin{ext.name + " (macOS)", m[1], ext.repo, "", "`packages/php/macos/build.sh` (then raise `php.macos.build` and `frankenphp.macos.build`)", ""})
 		}
 	}

@@ -27,7 +27,8 @@ func TestCheck(t *testing.T) {
 	now := time.Date(2026, 11, 30, 0, 0, 0, 0, time.UTC)
 	var v versions
 	if err := json.Unmarshal([]byte(`{
-	  "php": {"macos": {"minors": ["8.4", "8.5"], "spc": "2.8.5"},
+	  "php": {"macos": {"minors": ["8.4", "8.5"], "spc": "3.0.1"},
+	          "linux": {"spc": "3.0.1"},
 	          "windows": {"minors": ["8.1", "8.4", "8.5"], "extensions": {
 	            "from_source": {"igbinary": {"repo": "igbinary/igbinary", "ref": "3.2.16", "refs": {"8.5": "3.2.17RC1"}},
 	                            "apcu": {"repo": "krakjoe/apcu", "ref": "v5.1.28"}},
@@ -55,7 +56,7 @@ func TestCheck(t *testing.T) {
 		github: map[string][]string{
 			"typesense/typesense":         {"31.0", "30.2"},
 			"php/frankenphp":              {"1.14.0", "1.13.0"},
-			"crazywhalecc/static-php-cli": {"2.8.5"},
+			"crazywhalecc/static-php-cli": {"3.0.2", "3.0.1"},
 			"openssl/openssl":             {"4.0.3", "3.5.10", "3.5.9"},
 			"xdebug/xdebug":               {"3.6.0", "3.5.3"},
 			"open-telemetry/opentelemetry-php-instrumentation": {"1.5.0", "1.4.2"},
@@ -65,7 +66,7 @@ func TestCheck(t *testing.T) {
 		},
 		rcs: map[string]string{"8.5.13": "8.5.13RC1", "8.7.0": "8.7.0RC1", "8.6.1": "8.6.1RC1"},
 	}
-	findings, problems := check(&v, "--custom-url=xdebug:https://xdebug.org/files/xdebug-3.5.3.tgz\n--custom-url=opentelemetry:https://pecl.php.net/get/opentelemetry-1.4.2.tgz", src, now)
+	findings, problems := check(&v, "xdebug=3.5.3\nopentelemetry=1.4.2\n", src, now)
 	if len(problems) > 0 {
 		t.Errorf("problems: %v", problems)
 	}
@@ -107,6 +108,8 @@ func TestCheck(t *testing.T) {
 	pins := got["Updates available for pinned versions"].Body
 	for _, row := range []string{
 		"| FrankenPHP | 1.13.0 | 1.14.0 |",
+		"| StaticPHP (macOS) | 3.0.1 | 3.0.2 |",
+		"| StaticPHP (Linux) | 3.0.1 | 3.0.2 |",
 		"| OpenSSL | 3.5.9 | 3.5.10 |", // the same line, not 4.0
 		"| xdebug (macOS) | 3.5.3 | 3.6.0 |",
 		"| opentelemetry (macOS) | 1.4.2 | 1.5.0 |",
