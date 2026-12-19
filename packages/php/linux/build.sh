@@ -27,13 +27,19 @@ OUT="$(mkdir -p "${2:?usage: build.sh <major.minor[.patch]> <out-dir>}" && cd "$
 : "${STATIC_EXTS:?STATIC_EXTS is required}"
 SHARED_EXTS="${SHARED_EXTS:-}"
 TARGET="${TARGET:-php}"
-# static-php-cli's gnu-native toolchain: the system's gcc and glibc.
-export SPC_LIBC=glibc
+# Use the system GCC and glibc rather than StaticPHP v3's default Zig/musl toolchain.
+export SPC_TARGET=native-native-gnu
+export SPC_TOOLCHAIN='StaticPHP\Toolchain\GccNativeToolchain'
+export SPC_DEFAULT_CFLAGS="-fPIC -Os"
+export SPC_DEFAULT_CXXFLAGS="-fPIC -Os"
+export SPC_DEFAULT_LDFLAGS=""
 # static-php-cli builds mongodb.so with strict -std=c17, where glibc hides POSIX types unless asked
 # for them; PHP 8.1's zend_signal.h then lacks siginfo_t (8.2+ asks for them itself).
 if [[ "$PHP_MINOR" == 8.1 ]]; then
-  export SPC_DEFAULT_C_FLAGS="-fPIC -Os -D_GNU_SOURCE"
+  export SPC_DEFAULT_CFLAGS="-fPIC -Os -D_GNU_SOURCE"
 fi
+export SPC_CMD_VAR_PHP_MAKE_EXTRA_CFLAGS="-g -fstack-protector-strong -fno-ident -fPIE $SPC_DEFAULT_CFLAGS"
+export SPC_CMD_PREFIX_PHP_CONFIGURE="./configure --prefix= --with-valgrind=no --disable-shared --enable-static --disable-all --disable-phpdbg --with-pic"
 
 case "$TARGET" in
   php)        build_flags=(--build-cli --build-fpm); binaries=(php php-fpm) ;;
@@ -48,17 +54,22 @@ cd "$WORK_DIR"
 # no longer builds for 8.1). 3.5.3 supports PHP 8.0–8.5; 8.6 has only 3.6.0alpha1 so far.
 xdebug=3.5.3
 [[ "$PHP_MINOR" == 8.6 ]] && xdebug=3.6.0alpha1
-DOWNLOAD_ARGS="${DOWNLOAD_ARGS:-} --custom-url=xdebug:https://xdebug.org/files/xdebug-$xdebug.tgz"
+DOWNLOAD_ARGS="${DOWNLOAD_ARGS:-} --custom-url=ext-xdebug:https://xdebug.org/files/xdebug-$xdebug.tgz"
 # opentelemetry (only its hook() is used, by Flock's runtime capture): static-php-cli takes
 # whatever PECL's newest is; pin it like xdebug. Shared and not loaded by default.
-DOWNLOAD_ARGS="$DOWNLOAD_ARGS --custom-url=opentelemetry:https://pecl.php.net/get/opentelemetry-1.4.2.tgz"
+# The v3 package expects config.m4 in ext/, which the PECL archive doesn't contain.
+# This immutable commit is the upstream 1.4.2 release tag.
+opentelemetry=1.4.2
+DOWNLOAD_ARGS="$DOWNLOAD_ARGS --custom-url=ext-opentelemetry:https://github.com/open-telemetry/opentelemetry-php-instrumentation/archive/273e09e15524ac3fa4f45120c0c2e7674e83ba2d.tar.gz"
 
 echo "::group::static-php-cli $SPC_VERSION"
 if [[ ! -x ./spc ]]; then
   curl -fsSL "https://github.com/crazywhalecc/static-php-cli/releases/download/$SPC_VERSION/spc-linux-$(uname -m).tar.gz" | tar xz
   chmod +x spc
 fi
-./spc --version
+spc_version="$(./spc --version)"
+echo "$spc_version"
+[[ "$spc_version" == "StaticPHP $SPC_VERSION" ]] || { echo "::error::wrong StaticPHP executable: $spc_version"; exit 1; }
 ./spc doctor --auto-fix
 if [[ "$TARGET" == frankenphp ]]; then
   ./spc install-pkg go-xcaddy   # Go toolchain + xcaddy, used to build FrankenPHP
@@ -66,6 +77,14 @@ fi
 echo "::endgroup::"
 
 all="$STATIC_EXTS${SHARED_EXTS:+,$SHARED_EXTS}"
+packages="php,php-cli,php-fpm"
+if [[ "$TARGET" == frankenphp ]]; then
+  packages="php,frankenphp"
+  DOWNLOAD_ARGS="$DOWNLOAD_ARGS ${FRANKENPHP_VERSION:+--custom-url=frankenphp:https://github.com/php/frankenphp/archive/refs/tags/v$FRANKENPHP_VERSION.tar.gz}"
+fi
+for ext in ${all//,/ }; do
+  packages="$packages,ext-$ext"
+done
 
 echo "::group::Download sources for PHP $PHP_VERSION"
 # A release candidate (8.6.0RC3) isn't on php.net/distributions: php.net's list of release
@@ -82,8 +101,8 @@ fi
 # The downloads cache can come from an older patch of the minor (build-php-linux.yml's restore-keys):
 # static-php-cli would keep its php-src, so always fetch that one again.
 # shellcheck disable=SC2086
-./spc download --with-php="$with_php" --for-extensions="$all" --prefer-pre-built --retry=3 \
-  --ignore-cache-sources=php-src ${DOWNLOAD_ARGS:-}
+./spc download --with-php="$with_php" --for-packages="$packages" --prefer-binary --retry=3 \
+  --ignore-cache=php-src ${DOWNLOAD_ARGS:-}
 if [[ -z "$rc_sum" && "$PHP_VERSION" == *.*.* && ! -f "downloads/php-$PHP_VERSION.tar.xz" ]]; then
   echo "::error::static-php-cli didn't download PHP $PHP_VERSION"; ls downloads; exit 1
 fi
@@ -93,11 +112,6 @@ if [[ -n "$rc_sum" ]]; then
   got="$(sha256sum "$rc_file" | cut -d' ' -f1)"
   [[ "$got" == "$rc_sum" ]] || { echo "::error::$rc_file: SHA-256 $got, expected $rc_sum"; exit 1; }
   echo "✓ $(basename "$rc_file") SHA-256 $got"
-fi
-if [[ "$TARGET" == frankenphp ]]; then
-  # FRANKENPHP_VERSION pins the release; without it static-php-cli takes the newest.
-  ./spc download frankenphp --retry=3 \
-    ${FRANKENPHP_VERSION:+--custom-url="frankenphp:https://github.com/php/frankenphp/archive/refs/tags/v$FRANKENPHP_VERSION.tar.gz"}
 fi
 echo "::endgroup::"
 
@@ -123,7 +137,7 @@ for attempt in 1 2 3 4; do
   rm -rf buildroot source/php-src
   ok=1
   # static-php-cli's post-build sanity checks are stricter than we need; the smoke test verifies.
-  ./spc build "$STATIC_EXTS" ${pending:+--build-shared="$pending"} "${build_flags[@]}" 2>&1 | tee spc-build.out || ok=0
+  ./spc build:php "$STATIC_EXTS" ${pending:+--build-shared="$pending"} "${build_flags[@]}" --dl-prefer-binary 2>&1 | tee spc-build.out || ok=0
   echo "::endgroup::"
   [[ $ok -eq 1 ]] || print_spc_errors
 

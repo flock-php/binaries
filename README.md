@@ -54,9 +54,8 @@ are built on the RC too, but upstream may not support the new minor yet: those b
 optional in the plan, a failure is only a warning, and the next daily run tries again. Flock offers
 PHP on Windows only together with its extension pack. The pack is kept for the release (the
 extension API doesn't change after the first RC); raise `php.windows.extensions.build` to rebuild it.
-PHP itself on macOS is not optional: add the minor once static-php-cli and the compiled-in
-extensions (apcu, igbinary, redis) support it (PHP 8.6: not yet, static-php-cli 2.8.5 can't patch
-its source).
+PHP itself on macOS is not optional: add the minor once StaticPHP and the compiled-in
+extensions (apcu, igbinary, redis) support it. PHP 8.6 is not yet a supported release line.
 
 ### Windows extension packs
 
@@ -78,9 +77,9 @@ The macOS `php` and `frankenphp` packages and the Windows packs from PHP 8.0 on 
 (Apache-2.0) as a shared extension: `ext/opentelemetry.so` on macOS (thread-safe in `frankenphp`),
 `ext/php_opentelemetry.dll` in the packs. Flock doesn't load it by default: its runtime
 capture (queries, logs, views, jobs and dumps) loads it with its own ini file and uses only its
-`hook()` function. The release is pinned in `packages/php/macos/build.sh` (macOS) and
-`php.windows.extensions.from_source` (Windows), both built from the PECL release (the GitHub
-repository keeps the extension in `ext/`). It has no `composer.json` for php-windows-builder to
+`hook()` function. The Unix builds pin the upstream 1.4.2 commit in `packages/php/macos/build.sh`
+and `packages/php/linux/build.sh`: StaticPHP v3 expects the GitHub source layout with an `ext/`
+directory. Windows pins the PECL release in `php.windows.extensions.from_source`. It has no `composer.json` for php-windows-builder to
 read its configure option from, so `--enable-opentelemetry` is passed explicitly. The smoke tests check that hooks fire
 (`scripts/smoke-opentelemetry.php`), not just that the extension loads.
 
