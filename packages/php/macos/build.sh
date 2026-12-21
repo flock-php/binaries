@@ -158,6 +158,8 @@ fi
 # PHP 8.5+ only gets its fast tail-call VM (ZEND_VM_KIND_TAILCALL, 0x5) when clang supports
 # preserve_none (Xcode 26); older toolchains silently fall back to the ~2x slower CALL VM
 # (flock-php/flock#253).
+# FrankenPHP is skipped: Go links it and the binary may have no symbol table, so _zend_vm_kind
+# is unreliable there; the php build uses the same toolchain and acts as the guard.
 if [[ "$TARGET" == php && "$(printf '%s\n8.5\n' "$PHP_MINOR" | sort -V | head -n1)" == 8.5 ]]; then
   vm="$(otool -tV -p _zend_vm_kind "$OUT/bin/php" | grep -o '#0x[0-9a-f]*' | head -n1 || true)"
   [[ "$vm" == '#0x5' ]] || { echo "::error::PHP $PHP_MINOR got VM kind ${vm:-unknown}, expected TAILCALL (0x5); does the toolchain lack preserve_none?"; exit 1; }

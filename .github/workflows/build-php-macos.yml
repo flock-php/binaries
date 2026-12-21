@@ -49,7 +49,7 @@ env:
 jobs:
   build:
     name: build ${{ inputs.package }} ${{ inputs.version }}
-    # PHP 8.5+'s tail-call VM needs the clang of Xcode 26 (preserve_none); flock-php/flock#253.
+    # php and frankenphp: PHP 8.5+'s tail-call VM needs Xcode 26's clang (preserve_none); flock-php/flock#253.
     runs-on: macos-26
     timeout-minutes: 120
     continue-on-error: ${{ inputs.optional == true }}
