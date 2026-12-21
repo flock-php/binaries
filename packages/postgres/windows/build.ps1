@@ -27,7 +27,7 @@ Write-Output "::group::OpenSSL and zlib (vcpkg) $(Get-Date -Format HH:mm:ss)"
 $vcpkgRoot = Join-Path $work 'vcpkg'
 # The MSVC build scripts (14–16) run openssl.exe for its version, which needs the tools feature.
 $opensslPort = if ($major -ge 17) { 'openssl' } else { 'openssl[tools]' }
-& "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install $opensslPort zlib --triplet x64-windows "--x-install-root=$vcpkgRoot"
+& "$env:VCPKG_INSTALLATION_ROOT/vcpkg.exe" install $opensslPort zlib icu --triplet x64-windows "--x-install-root=$vcpkgRoot"
 $deps = Join-Path $vcpkgRoot 'x64-windows'
 Write-Output '::endgroup::'
 
@@ -49,7 +49,7 @@ if ($major -ge 17) {
     $env:PKG_CONFIG_PATH = Join-Path $deps 'lib/pkgconfig'
     $env:CMAKE_PREFIX_PATH = $deps
     meson setup (Join-Path $work 'build') $src --prefix=$Out --buildtype=release `
-        -Dssl=openssl -Dzlib=enabled -Dicu=disabled -Dnls=disabled -Dreadline=disabled `
+        -Dssl=openssl -Dzlib=enabled -Dicu=enabled -Dnls=disabled -Dreadline=disabled `
         -Dplperl=disabled -Dplpython=disabled -Dpltcl=disabled -Dlz4=disabled -Dzstd=disabled `
         -Dgssapi=disabled -Dldap=disabled -Dlibxml=disabled -Dlibxslt=disabled -Duuid=none `
         "-Dextra_include_dirs=$deps/include" "-Dextra_lib_dirs=$deps/lib"
@@ -76,6 +76,7 @@ use warnings;
 our `$config;
 `$config->{openssl} = '$depsPerl';
 `$config->{zlib} = '$depsPerl';
+`$config->{icu} = '$depsPerl';
 1;
 "@
     Push-Location (Join-Path $src 'src/tools/msvc')
@@ -100,5 +101,6 @@ New-Item -ItemType Directory -Force $licenses | Out-Null
 Copy-Item (Join-Path $src 'COPYRIGHT') (Join-Path $licenses 'postgresql.txt')
 Copy-Item (Join-Path $vcpkgRoot 'x64-windows/share/openssl/copyright') (Join-Path $licenses 'openssl.txt')
 Copy-Item (Join-Path $vcpkgRoot 'x64-windows/share/zlib/copyright') (Join-Path $licenses 'zlib.txt')
+Copy-Item (Join-Path $vcpkgRoot 'x64-windows/share/icu/copyright') (Join-Path $licenses 'icu.txt')
 
 & (Join-Path $Out 'bin/postgres.exe') --version

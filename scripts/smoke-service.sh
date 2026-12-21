@@ -70,6 +70,8 @@ case "$PKG" in
     done
     hello() { [[ "$("${psql[@]}" -c 'create extension hello' -c 'select hello()' | tail -1)" == 42 ]]; }
     check "extension built with PGXS" hello
+    icu_collation() { [[ "$("${psql[@]}" -c "create collation flock_icu (provider = icu, locale = 'en-u-ks-level1', deterministic = false)" -c "select 'a' = 'A' collate flock_icu" | tail -1)" == t ]]; }
+    check "ICU collation (case-insensitive compare)" icu_collation
     check "createdb" "$D/bin/createdb" -h 127.0.0.1 -p 54329 -U postgres flock
     check "pg_dump | pg_restore" bash -c "'$D/bin/pg_dump' -h 127.0.0.1 -p 54329 -U postgres -Fc postgres >'$tmp/dump' && '$D/bin/pg_restore' -l '$tmp/dump' >/dev/null"
     check "pg_ctl stop" "$D/bin/pg_ctl" stop -D "$data" -m fast

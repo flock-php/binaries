@@ -11,6 +11,7 @@ set -euo pipefail
 V="${1:?usage: build.sh <version> <out-dir>}"
 OUT="$(mkdir -p "${2:?usage: build.sh <version> <out-dir>}" && cd "$2" && pwd)"
 : "${OPENSSL_VERSION:?OPENSSL_VERSION is required}"
+: "${ICU_VERSION:?ICU_VERSION is required}"
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 WORK="${WORK_DIR:-$PWD/postgres-work}"
 JOBS="$(nproc)"
@@ -20,13 +21,18 @@ echo "::group::OpenSSL $OPENSSL_VERSION"
 bash "$ROOT/scripts/linux/openssl.sh" "$OPENSSL_VERSION" "$WORK/openssl"
 echo "::endgroup::"
 
+echo "::group::ICU $ICU_VERSION"
+bash "$ROOT/scripts/linux/icu.sh" "$ICU_VERSION" "$WORK/icu"
+echo "::endgroup::"
+
 echo "::group::Configure PostgreSQL $V"
 bash "$ROOT/packages/postgres/source.sh" "$V" postgresql.tar.bz2
 rm -rf src && mkdir src && tar -C src --strip-components 1 -xjf postgresql.tar.bz2
 cd src
 # Installed straight into OUT, without its absolute path as rpath (patchelf sets $ORIGIN below).
-./configure --prefix="$OUT" --disable-rpath --with-openssl --with-uuid=e2fs --without-icu --without-readline --with-zlib \
-  CPPFLAGS="-I$WORK/openssl/include" LDFLAGS="-L$WORK/openssl/lib"
+./configure --prefix="$OUT" --disable-rpath --with-openssl --with-uuid=e2fs --with-icu --without-readline --with-zlib \
+  CPPFLAGS="-I$WORK/openssl/include" LDFLAGS="-L$WORK/openssl/lib -L$WORK/icu/lib" \
+  ICU_CFLAGS="-I$WORK/icu/include" ICU_LIBS="-licui18n -licuuc -licudata -lstdc++ -lpthread -ldl -lm"
 echo "::endgroup::"
 
 # PostgreSQL 15+ refuses a libpq that references exit functions (libpq-refs-stamp, using nm).
@@ -59,4 +65,5 @@ done
 mkdir -p "$OUT/LICENSES"
 cp COPYRIGHT "$OUT/LICENSES/postgresql.txt"
 cp "$WORK/openssl/LICENSE.txt" "$OUT/LICENSES/openssl.txt"
+cp "$WORK/icu/LICENSE.txt" "$OUT/LICENSES/icu.txt"
 "$OUT/bin/postgres" --version

@@ -79,6 +79,14 @@ jobs:
           path: ${{ inputs.package }}-work/openssl
           key: openssl-${{ env.OPENSSL_VERSION }}-macos-arm64-${{ env.MIN_OS }}
 
+      # macOS: the static ICU only changes with its version.
+      - name: Cache ICU
+        if: runner.os == 'macOS' && env.ICU_VERSION != ''
+        uses: actions/cache@v6
+        with:
+          path: ${{ inputs.package }}-work/icu
+          key: icu-${{ env.ICU_VERSION }}-macos-arm64-${{ env.MIN_OS }}
+
       - name: Build
         if: runner.os == 'macOS'
         run: MACOSX_DEPLOYMENT_TARGET="$MIN_OS" bash "packages/$PKG/macos/build.sh" "$VERSION" out
@@ -94,6 +102,14 @@ jobs:
         with:
           path: ${{ inputs.package }}-work/openssl
           key: openssl-${{ env.OPENSSL_VERSION }}-${{ inputs.platform }}
+
+      # Linux: the static ICU only changes with its version, per architecture.
+      - name: Cache ICU
+        if: runner.os == 'Linux' && env.ICU_VERSION != ''
+        uses: actions/cache@v6
+        with:
+          path: ${{ inputs.package }}-work/icu
+          key: icu-${{ env.ICU_VERSION }}-${{ inputs.platform }}
       - name: Build tools
         if: runner.os == 'Linux'
         # update first: the runner image's package index goes stale, and the mirror drops superseded versions.

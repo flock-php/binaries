@@ -104,6 +104,10 @@ switch ($Package) {
                 if (-not (Test-Path $f)) { throw "no $f" }
             }
         }
+        Check 'ICU collation (case-insensitive compare)' {
+            $out = Invoke-Native "$bin/psql.exe" ($psql + @('-c', "create collation flock_icu (provider = icu, locale = 'en-u-ks-level1', deterministic = false)", '-c', "select 'a' = 'A' collate flock_icu"))
+            if (($out -split "`n")[-1].Trim() -ne 't') { throw "ICU collation compare returned: $out" }
+        }
         Check 'createdb' { Invoke-Native "$bin/createdb.exe" @('-h', '127.0.0.1', '-p', '54329', '-U', 'postgres', 'flock') }
         Check 'pg_dump | pg_restore' {
             Invoke-Native "$bin/pg_dump.exe" @('-h', '127.0.0.1', '-p', '54329', '-U', 'postgres', '-Fc', '-f', "$tmp/dump", 'postgres')
