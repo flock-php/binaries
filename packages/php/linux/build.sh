@@ -52,6 +52,10 @@ DOWNLOAD_ARGS="${DOWNLOAD_ARGS:-} --custom-url=xdebug:https://xdebug.org/files/x
 # opentelemetry (only its hook() is used, by Flock's runtime capture): static-php-cli takes
 # whatever PECL's newest is; pin it like xdebug. Shared and not loaded by default.
 DOWNLOAD_ARGS="$DOWNLOAD_ARGS --custom-url=opentelemetry:https://pecl.php.net/get/opentelemetry-1.4.2.tgz"
+# mongodb 2.6 dropped PHP 8.1 and static-php-cli takes the newest release; 2.5.11 is the last for 8.1.
+if [[ "$PHP_MINOR" == 8.1 ]]; then
+  DOWNLOAD_ARGS="$DOWNLOAD_ARGS --custom-url=mongodb:https://github.com/mongodb/mongo-php-driver/releases/download/2.5.11/mongodb-2.5.11.tgz"
+fi
 
 echo "::group::static-php-cli $SPC_VERSION"
 if [[ ! -x ./spc ]]; then

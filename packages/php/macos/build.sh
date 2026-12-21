@@ -50,6 +50,10 @@ DOWNLOAD_ARGS="${DOWNLOAD_ARGS:-} --custom-url=xdebug:https://xdebug.org/files/x
 # opentelemetry (only its hook() is used, by Flock's runtime capture): static-php-cli takes
 # whatever PECL's newest is; pin it like xdebug. Shared and not loaded by default.
 DOWNLOAD_ARGS="$DOWNLOAD_ARGS --custom-url=opentelemetry:https://pecl.php.net/get/opentelemetry-1.4.2.tgz"
+# mongodb 2.6 dropped PHP 8.1 and static-php-cli takes the newest release; 2.5.11 is the last for 8.1.
+if [[ "$PHP_MINOR" == 8.1 ]]; then
+  DOWNLOAD_ARGS="$DOWNLOAD_ARGS --custom-url=mongodb:https://github.com/mongodb/mongo-php-driver/releases/download/2.5.11/mongodb-2.5.11.tgz"
+fi
 
 echo "::group::static-php-cli $SPC_VERSION"
 if [[ ! -x ./spc ]]; then
@@ -153,6 +157,16 @@ done
 if [[ "$TARGET" == php && "$PHP_VERSION" == *.*.* ]]; then
   built="$("$OUT/bin/php" -n -r 'echo PHP_VERSION;')"
   [[ "$built" == "$PHP_VERSION" ]] || { echo "::error::asked for PHP $PHP_VERSION, built $built"; exit 1; }
+fi
+
+# PHP 8.5+ only gets its fast tail-call VM (ZEND_VM_KIND_TAILCALL, 0x5) when clang supports
+# preserve_none (Xcode 26); older toolchains silently fall back to the ~2x slower CALL VM
+# (flock-php/flock#253).
+# FrankenPHP is skipped: Go links it and the binary may have no symbol table, so _zend_vm_kind
+# is unreliable there; the next php build on the same runner catches a toolchain regression.
+if [[ "$TARGET" == php && "$(printf '%s\n8.5\n' "$PHP_MINOR" | sort -V | head -n1)" == 8.5 ]]; then
+  vm="$(otool -tV -p _zend_vm_kind "$OUT/bin/php" | grep -o '#0x[0-9a-f]*' | head -n1 || true)"
+  [[ "$vm" == '#0x5' ]] || { echo "::error::PHP $PHP_MINOR got VM kind ${vm:-unknown}, expected TAILCALL (0x5); does the toolchain lack preserve_none?"; exit 1; }
 fi
 
 ./spc dump-license --for-extensions="$all" --dump-dir="$OUT/LICENSES" \
