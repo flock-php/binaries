@@ -100,9 +100,17 @@ switch ($Package) {
         Check 'headers and import library for extensions' {
             $server = (Invoke-Native "$bin/pg_config.exe" @('--includedir-server')).Trim()
             $libdir = (Invoke-Native "$bin/pg_config.exe" @('--libdir')).Trim()
-            foreach ($f in (Join-Path $server 'postgres.h'), (Join-Path $server 'fmgr.h'), (Join-Path $libdir 'postgres.lib')) {
+            # utils/pg_locale.h includes ICU's <unicode/ucol.h>, which the package has to ship.
+            foreach ($f in (Join-Path $server 'postgres.h'), (Join-Path $server 'fmgr.h'), (Join-Path $server 'utils/pg_locale.h'),
+                (Join-Path $server 'unicode/ucol.h'), (Join-Path $libdir 'postgres.lib')) {
                 if (-not (Test-Path $f)) { throw "no $f" }
             }
+        }
+        # ICU: a non-deterministic collation (what a MySQL *_ci collation becomes), compared through it.
+        Check 'ICU collation (case-insensitive compare)' {
+            $r = Invoke-Native "$bin/psql.exe" ($psql + @('-c', "create collation unicode_ci (provider = icu, locale = 'und-u-ks-level2', deterministic = false)",
+                '-c', "select 'Flock' = 'FLOCK' collate unicode_ci"))
+            if (($r -split "`n")[-1].Trim() -ne 't') { throw "got: $r" }
         }
         Check 'createdb' { Invoke-Native "$bin/createdb.exe" @('-h', '127.0.0.1', '-p', '54329', '-U', 'postgres', 'flock') }
         Check 'pg_dump | pg_restore' {
