@@ -573,6 +573,18 @@
     "postgres-18.6-build2-windows-x64": {
       "beta": "2026-10-28T13:53:04Z"
     },
+    "postgres-18.7-build3-linux-arm64": {
+      "beta": "2026-12-23T22:48:03Z"
+    },
+    "postgres-18.7-build3-linux-x64": {
+      "beta": "2026-12-23T22:48:03Z"
+    },
+    "postgres-18.7-build3-macos-arm64": {
+      "beta": "2026-12-23T22:48:03Z"
+    },
+    "postgres-18.7-build3-windows-x64": {
+      "beta": "2026-12-23T22:48:03Z"
+    },
     "rabbitmq-4.4.2-build1-windows-x64": {
       "beta": "2026-12-17T13:35:02Z"
     },
