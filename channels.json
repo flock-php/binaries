@@ -537,6 +537,18 @@
     "postgres-16.15-build2-windows-x64": {
       "beta": "2026-10-28T13:53:04Z"
     },
+    "postgres-16.16-build3-linux-arm64": {
+      "beta": "2026-12-23T22:51:38Z"
+    },
+    "postgres-16.16-build3-linux-x64": {
+      "beta": "2026-12-23T22:51:38Z"
+    },
+    "postgres-16.16-build3-macos-arm64": {
+      "beta": "2026-12-23T22:51:38Z"
+    },
+    "postgres-16.16-build3-windows-x64": {
+      "beta": "2026-12-23T22:51:38Z"
+    },
     "postgres-17.11-build1-linux-arm64": {
       "beta": "2026-10-26T13:01:08Z"
     },
