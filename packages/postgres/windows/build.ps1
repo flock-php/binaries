@@ -61,9 +61,9 @@ if ($major -ge 17) {
 } else {
     Write-Output "::group::MSVC build scripts $(Get-Date -Format HH:mm:ss)"
     # The scripts look for zlib as lib\zdll.lib and run bin\openssl.exe to learn its version.
-    # vcpkg's file names change between port versions (zlib.lib, z.lib), so take what's there.
+    # vcpkg's file names change between port versions (zlib.lib, z.lib, libz.lib), so take what's there.
     Get-ChildItem (Join-Path $deps 'lib') -Filter *.lib | ForEach-Object Name
-    $zlib = @('zlib.lib', 'z.lib', 'zlib1.lib') | ForEach-Object { Join-Path $deps "lib/$_" } | Where-Object { Test-Path $_ } | Select-Object -First 1
+    $zlib = @('zlib.lib', 'z.lib', 'libz.lib', 'zlib1.lib') | ForEach-Object { Join-Path $deps "lib/$_" } | Where-Object { Test-Path $_ } | Select-Object -First 1
     if (-not $zlib) { throw "no zlib import library in $deps/lib" }
     Copy-Item $zlib (Join-Path $deps 'lib/zdll.lib') -Force
     $openssl = Get-ChildItem $deps -Recurse -Filter openssl.exe | Select-Object -First 1
