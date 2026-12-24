@@ -23,6 +23,7 @@ func runCheck(args []string) error {
 	versionsPath := fs.String("versions", "versions.json", "versions file")
 	buildSh := fs.String("php-build", "packages/php/macos/build.sh", "PHP macOS build script (pins xdebug and opentelemetry)")
 	out := fs.String("out", "findings.json", "where to write the findings")
+	lifecyclePath := fs.String("lifecycle", "lifecycle.json", "lifecycle data the manifests carry, refreshed from endoflife.date")
 	fs.Parse(args)
 
 	v, err := loadVersions(*versionsPath)
@@ -33,7 +34,22 @@ func runCheck(args []string) error {
 	if err != nil {
 		return err
 	}
-	findings, problems := check(v, string(script), liveSources{}, time.Now().UTC())
+	src := liveSources{}
+	findings, problems := check(v, string(script), src, time.Now().UTC())
+	// The lifecycle refresh rides on this weekly run, the one place that already reads
+	// endoflife.date: the manifest build (every 6 hours) only reads the committed file, so an
+	// endoflife.date outage keeps the previous data and is reported here as a problem.
+	lc, err := loadLifecycle(*lifecyclePath)
+	if err != nil {
+		lc = &lifecycle{Lines: map[string]map[string]lineInfo{}}
+		if !os.IsNotExist(err) {
+			problems = append(problems, err.Error())
+		}
+	}
+	problems = append(problems, refreshLifecycle(v, src, lc)...)
+	if err := lc.save(*lifecyclePath); err != nil {
+		return err
+	}
 	for _, p := range problems {
 		fmt.Fprintf(os.Stderr, "::warning::%s\n", p)
 	}
@@ -55,12 +71,15 @@ type finding struct {
 	Body  string `json:"body"`
 }
 
-// eolCycle is a release line on endoflife.date. EOL and LTS are a date, true or false.
+// eolCycle is a release line on endoflife.date. EOL, LTS and Support are a date, true or
+// false; Codename is a string (published for some products only, not Node.js's).
 type eolCycle struct {
 	Cycle       string          `json:"cycle"`
 	ReleaseDate string          `json:"releaseDate"`
 	EOL         json.RawMessage `json:"eol"`
 	LTS         json.RawMessage `json:"lts"`
+	Codename    string          `json:"codename"`
+	Support     json.RawMessage `json:"support"`
 }
 
 // eolSince returns when the cycle reached its end of life, if it has by now.

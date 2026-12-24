@@ -103,7 +103,7 @@ func TestChannelManifest(t *testing.T) {
 	v := &versions{}
 	v.Manifest.ExpiresDays = 30
 	get := func(all []placed, l level) (entry, bool) {
-		e, ok := channelManifest(all, l, now, v).Packages["php"]["8.4.26"]["macos-arm64"]
+		e, ok := channelManifest(all, l, now, v, nil).Packages["php"]["8.4.26"]["macos-arm64"]
 		return e, ok
 	}
 
@@ -131,7 +131,7 @@ func TestChannelManifest(t *testing.T) {
 	if _, ok := get(all, stable); ok {
 		t.Error("a beta build is in stable")
 	}
-	if m := channelManifest(all, beta, now, v); m.Channel != "beta" {
+	if m := channelManifest(all, beta, now, v, nil); m.Channel != "beta" {
 		t.Errorf("channel %q", m.Channel)
 	}
 	// LTS comes from the build's release.

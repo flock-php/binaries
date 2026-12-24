@@ -27,6 +27,10 @@ type manifest struct {
 	Generated time.Time                              `json:"generated"`
 	Expires   time.Time                              `json:"expires"`
 	Packages  map[string]map[string]map[string]entry `json:"packages"` // package → version → platform
+	// Lines is the lifecycle of the packages' release lines (package → line), from
+	// lifecycle.json. Additive: readers that don't know it ignore it, and the signature
+	// covers it like everything else in the file.
+	Lines map[string]map[string]lineInfo `json:"lines,omitempty"`
 }
 
 // entry is the newest build of a package version for one platform in the channel. Flock replaces
@@ -53,6 +57,7 @@ func runManifest(args []string) error {
 	fs := flag.NewFlagSet("manifest", flag.ExitOnError)
 	versionsPath := fs.String("versions", "versions.json", "versions file")
 	channelsPath := fs.String("channels", "channels.json", "channel decisions: baseline, approvals, holds, yanks")
+	lifecyclePath := fs.String("lifecycle", "lifecycle.json", "lifecycle data for the manifests' lines (committed; refreshed by the weekly check)")
 	repo := fs.String("repo", os.Getenv("GITHUB_REPOSITORY"), "owner/name of the binaries repository")
 	outDir := fs.String("out", ".", "directory for the manifests and their signatures")
 	dryRun := fs.Bool("dry-run", false, "print every build's channel instead of writing manifests")
@@ -71,6 +76,10 @@ func runManifest(args []string) error {
 		return err
 	}
 	d, err := loadDecisions(*channelsPath)
+	if err != nil {
+		return err
+	}
+	lc, err := loadLifecycle(*lifecyclePath)
 	if err != nil {
 		return err
 	}
@@ -106,7 +115,7 @@ func runManifest(args []string) error {
 		}
 		w.Flush()
 		for _, l := range []level{stable, beta, experimental} {
-			fmt.Printf("%s: %d entries\n", manifestFiles[l], countEntries(channelManifest(all, l, now, v)))
+			fmt.Printf("%s: %d entries\n", manifestFiles[l], countEntries(channelManifest(all, l, now, v, lc)))
 		}
 		return nil
 	}
@@ -120,7 +129,7 @@ func runManifest(args []string) error {
 		sums[p.Asset.Name] = sum
 	}
 	for _, l := range []level{stable, beta, experimental} {
-		m := channelManifest(all, l, now, v)
+		m := channelManifest(all, l, now, v, lc)
 		for _, plats := range m.Packages {
 			for _, vers := range plats {
 				for platform, e := range vers {
@@ -150,7 +159,7 @@ func runManifest(args []string) error {
 // channelManifest lists, for every package version and platform, the newest build at level l or
 // above that isn't yanked (the newest yanked one when all are), with the yanked builds noted.
 // SHA-256 sums are filled in by the caller.
-func channelManifest(all []placed, l level, now time.Time, v *versions) manifest {
+func channelManifest(all []placed, l level, now time.Time, v *versions, lc *lifecycle) manifest {
 	m := manifest{
 		Schema:    1,
 		Channel:   channelNames[l],
@@ -192,6 +201,18 @@ func channelManifest(all []placed, l level, now time.Time, v *versions) manifest
 			Build: chosen.Build, URL: a.BrowserDownloadURL, Size: a.Size, Published: a.CreatedAt,
 			Prerelease: chosen.Prerelease, LTS: chosen.LTS, Yanked: yanked, assetName: a.Name,
 		}
+	}
+	if lc != nil {
+		// Only the lines this channel's manifest actually lists versions for: a line held
+		// back from stable gets no lifecycle entry there either.
+		listed := map[string]map[string]bool{}
+		for pkg, vers := range m.Packages {
+			listed[pkg] = map[string]bool{}
+			for ver := range vers {
+				listed[pkg][lineOf(v, pkg, ver)] = true
+			}
+		}
+		m.Lines = lc.linesFor(listed)
 	}
 	return m
 }

@@ -18,6 +18,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     permissions:
+      contents: write # the lifecycle refresh is committed back (step below)
       issues: write
     env:
       GITHUB_TOKEN: ${{ github.token }}
@@ -33,5 +34,18 @@ jobs:
         run: |
           go -C tools/flockrel run . check -versions ../../versions.json -php-build ../../packages/php/macos/build.sh \
             -out "$RUNNER_TEMP/findings.json" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+      # The check also refreshed lifecycle.json from endoflife.date (the data the manifests
+      # carry as "lines"); commit it back, or the refresh would be lost with the runner.
+      - name: Commit lifecycle data
+        run: |
+          git add lifecycle.json
+          if git diff --cached --quiet; then
+            echo "lifecycle.json unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Lifecycle: weekly endoflife.date refresh"
+          git push -q origin HEAD:main || { git pull -q --rebase origin main && git push -q origin HEAD:main; }
       - name: Issues
         run: bash scripts/upstream-issues.sh "$RUNNER_TEMP/findings.json" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -1,10 +1,11 @@
 // flockrel is the release tooling for Flock's binaries:
 //
 //	flockrel plan     -versions versions.json -repo owner/name   which packages still need building
-//	flockrel manifest -versions versions.json -channels channels.json -out dir [-status file] [-dry-run]
+//	flockrel manifest -versions versions.json -channels channels.json [-lifecycle lifecycle.json] -out dir [-status file] [-dry-run]
 //	                                                             the three channel manifests (+ .sig) from the releases
 //	flockrel decide   -action promote-beta -target postgres-19.0  record a channel decision in channels.json
-//	flockrel check    -versions versions.json -out findings.json   new lines, end of life, newer pinned versions
+//	flockrel check    -versions versions.json -out findings.json   new lines, end of life, newer pinned versions;
+//	                                                             also refreshes lifecycle.json from endoflife.date
 //	flockrel verify   -pub manifest.pub [-channel stable] manifest.json manifest.json.sig
 //	flockrel keygen   -pub manifest.pub                          new signing key: public to file, private to stdout
 //

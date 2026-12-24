@@ -337,12 +337,34 @@ effect on time and signatures never expire) and by hand:
         }
       }
     }
+  },
+  "lines": {
+    "node": {
+      "22": { "lts": true, "codename": "Jod", "support": "2025-10-21", "eol": "2027-04-30" },
+      "24": { "lts": true, "codename": "Krypton", "support": "2026-10-20", "eol": "2028-04-30" }
+    },
+    "postgres": {
+      "18": { "eol": "2030-11-14" }
+    }
   }
 }
 ```
 
 `prerelease`, `lts` and `yanked` (yanked builds of that version, build number → reason) only appear
-when they apply. `lts` marks a Node.js release nodejs.org lists as LTS: the mirror records it in
+when they apply.
+
+`lines` is the lifecycle of each package's release lines, so an app reading the manifest can show
+whether a line is LTS, what it is called and when it ends, from the signed manifest only. Every
+field is optional and only appears when upstream publishes it: `lts`, `codename`, `support` (end
+of active support) and `eol` (end of security fixes), the dates as `YYYY-MM-DD`. Only lines the
+manifest actually lists versions for get an entry, and the field is additive: the schema stays 1
+and readers that don't know `lines` ignore it. The data comes from
+[`lifecycle.json`](lifecycle.json) at the repository root - the weekly check refreshes it from
+endoflife.date and commits it back, so the 6-hourly manifest build never depends on that API
+being up: when it can't be reached, the check reports the problem and the manifests keep the
+previous data. Packages endoflife.date doesn't cover (FrankenPHP, Typesense, RustFS) get their
+entries from the file's `overrides` section instead, which the refresh never touches; a package
+or line with no data anywhere has no entry. `lts` marks a Node.js release nodejs.org lists as LTS: the mirror records it in
 `node-<version>.json` on the release, and Flock installs the newest LTS line first. Flock downloads `releases/download/manifest/<manifest>` and `<manifest>.sig` for its
 channel and checks them against the public key in [`manifest.pub`](manifest.pub), which it ships
 with. It rejects a manifest that doesn't verify, isn't for the channel it asked for (`channel`), has
@@ -364,6 +386,7 @@ then commit `manifest.pub` and ship the new public key in Flock.
 ```
 versions.json                    what we build: PHP per platform, extensions, FrankenPHP, service lines, manifest expiry, channel timers
 channels.json                    channel decisions: baseline, approvals, holds, yanks
+lifecycle.json                   release-line lifecycle for the manifests' "lines" (refreshed weekly from endoflife.date, plus overrides)
 tools/flockrel/                  release tooling: publish, plan, manifest (channels, build + sign), verify, keygen
 packages/<name>/<platform>/      build script per package and platform
 packages/<name>/mirror.sh        download + verify a vendor release (mirrored packages)
